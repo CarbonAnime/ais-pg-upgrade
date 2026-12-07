@@ -1,4 +1,4 @@
-"""Patch gateway contracts against the c770 upstream parser and wire model."""
+"""Patch gateway contracts against the 0f44c10 upstream parser and error model."""
 
 from __future__ import annotations
 
@@ -8,9 +8,13 @@ from collections.abc import AsyncGenerator
 
 import pytest
 
-from aistudio_api.domain.errors import RequestError, TransportError
+from aistudio_api.domain.errors import (
+    RegionNotSupportedError,
+    RequestError,
+    TransportError,
+)
 from aistudio_api.domain.models import ThoughtSignatureEvent
-from aistudio_api.infrastructure.gateway.client import PreparedRequest
+from aistudio_api.infrastructure.gateway.client import AIStudioClient, PreparedRequest
 from aistudio_api.infrastructure.gateway.stream_parser import (
     IncrementalJSONStreamParser,
 )
@@ -21,13 +25,14 @@ from aistudio_api.infrastructure.gateway.wire_types import AistudioPart
 
 
 class StreamSession:
-    def __init__(self, raw: bytes):
+    def __init__(self, raw: bytes, *, status: int = 200):
         self.raw = raw
+        self.status = status
 
     async def send_streaming_request(
         self, **kwargs: object
     ) -> AsyncGenerator[tuple[str, object], None]:
-        yield ("status", 200)
+        yield ("status", self.status)
         for index in range(0, len(self.raw), 3):
             yield ("chunk", self.raw[index : index + 3])
 
@@ -160,3 +165,80 @@ def test_truncated_file_data_chunk_remains_recoverable_with_new_candidate_parts(
     assert [item.kind for item in parse_response_chunk(chunks[0]).parts] == [
         "file_data"
     ]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("strict", [False, True])
+@pytest.mark.parametrize(
+    ("status", "body", "expected_exc"),
+    [
+        (
+            400,
+            b'[,[3,"User location is not supported for the API use."]]',
+            RegionNotSupportedError,
+        ),
+        (503, b'[,[14,"Model overloaded"]]', RequestError),
+        (502, b"<!DOCTYPE html><html>Bad Gateway</html>", TransportError),
+        (502, b"\xffBad Gateway", RequestError),
+        (503, b'[[["incomplete', RequestError),
+    ],
+)
+async def test_streaming_gateway_classifies_all_non_200_errors_including_strict_full_reply(
+    strict: bool,
+    status: int,
+    body: bytes,
+    expected_exc: type[Exception],
+):
+    gateway = StreamingGateway(session=StreamSession(body, status=status))  # type: ignore[arg-type]
+    request = PreparedRequest(
+        url="https://example.invalid",
+        headers={},
+        body="{}",
+        require_finish_reason=strict,
+    )
+    with pytest.raises(expected_exc) as exc_info:
+        async for _ in gateway.stream_chat(
+            request=request, model="models/gemini-4-argon"
+        ):
+            pass
+    if expected_exc is RequestError:
+        assert isinstance(exc_info.value, RequestError)
+        assert exc_info.value.status == status
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "body", "expected_exc"),
+    [
+        (
+            400,
+            b'[,[3,"User location is not supported for the API use."]]',
+            RegionNotSupportedError,
+        ),
+        (503, b'[,[14,"Model overloaded"]]', RequestError),
+        (502, b"<!DOCTYPE html><html>Bad Gateway</html>", TransportError),
+        (502, b"\xffBad Gateway", RequestError),
+    ],
+)
+async def test_client_nonstream_classifies_non_200_errors_with_strict_full_reply(
+    status: int,
+    body: bytes,
+    expected_exc: type[Exception],
+):
+    client = AIStudioClient()
+
+    async def fake_send_request(**kwargs: object) -> tuple[int, bytes]:
+        return status, body
+
+    client._session.send_request = fake_send_request  # type: ignore[method-assign]
+    prepared = PreparedRequest(
+        url="https://example.invalid",
+        headers={},
+        body="{}",
+        require_finish_reason=True,
+    )
+    with pytest.raises(expected_exc) as exc_info:
+        await client.generate_content(model="models/gemini-4-argon", prepared=prepared)
+    if expected_exc is RequestError:
+        assert isinstance(exc_info.value, RequestError)
+        assert exc_info.value.status == status

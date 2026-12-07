@@ -1054,11 +1054,7 @@ async def _openai_stream_events(
             exception_errno=getattr(exc, "errno", None),
         )
         logger.warning("OpenAI 兼容流式请求失败: %s", type(exc).__name__)
-        yield _sse(
-            _late_openai_error(exc)
-            if base_model(model) != model
-            else _openai_stream_error(str(exc))
-        )
+        yield _sse(_late_openai_error(exc))
         yield "data: [DONE]\n\n"
         return
     finally:

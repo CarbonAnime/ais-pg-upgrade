@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "release_id": "20261126-c770-compat",
+  "release_id": "20261207-0f44-compat",
   "upstream": {
     "url": "https://github.com/DeconstructedCube/aistudio-api",
-    "commit": "c770aaf3c76a10dbcd6584d033bb76ffa80ccd27"
+    "commit": "0f44c1076b0392dcab4c94bc265263b471569aa8"
   },
   "entries": [
     {
@@ -27,8 +27,8 @@
     {
       "path": "src/aistudio_api/api/app.py",
       "action": "write",
-      "base_sha256": "13639c77194b9c0ac3bef6f4cd58190cdc78f14356859fb7c1267f5e9a94926e",
-      "payload_sha256": "f655e70526b4cddfffafa37cab7f21072260f779914e6f1308dbbefc0c28e12d"
+      "base_sha256": "b0e333b44829ffa34a374a3ac9ed30585c884ed97637b490d2c55553d6166cdc",
+      "payload_sha256": "d8e736ddef73de0d9dfa6fce3c63efb7e8b08542f56e26da993a735bba467731"
     },
     {
       "path": "src/aistudio_api/api/reply_cache.py",
@@ -52,13 +52,13 @@
       "path": "src/aistudio_api/api/routes_openai.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "b52a171025454d8476324e55cc5e5a6ca9f20abf2cfd84e64c348f69c1363962"
+      "payload_sha256": "ae07b456fb0608fd60e45a52c4133b465ccf53ee791e8a40dd47ba8e96e5f70c"
     },
     {
       "path": "src/aistudio_api/api/routes_system.py",
       "action": "write",
-      "base_sha256": "6d521c2cfb73fb2ef506cdce2a0906fa4cf091a336712a945b956ba4129cbe22",
-      "payload_sha256": "647fcb76cc993970f44df85141219b0d62e55b4110cfd4955026de5d39a193f1"
+      "base_sha256": "5e644f736470eef5b9c9190bc9e4095f8b35c55aca7b6bee90a8f436619df9bb",
+      "payload_sha256": "e3fc45d81f6f49a8728fc192fa7c1d648733e3a934cde6b6e9e3bbc551d0657f"
     },
     {
       "path": "src/aistudio_api/api/schemas.py",
@@ -81,14 +81,14 @@
     {
       "path": "src/aistudio_api/application/api_service_gemini.py",
       "action": "write",
-      "base_sha256": "1d1793420ba2da7eaad5aef06d01e945ac2e9f43a7e89145219bf2951122c1c2",
-      "payload_sha256": "d9e37cc6df7f930f2e82ec6cf7bcd53956194f676caffa9be63bc5966a5195a8"
+      "base_sha256": "cf4652b4604c23330b0c6ba6d96b448e196ae5a94d29c792363edfbc7f47800c",
+      "payload_sha256": "85bee8a70f83f9a3e6498e85fce09e904e3e28fb395060d6473a589545f781d5"
     },
     {
       "path": "src/aistudio_api/infrastructure/gateway/client.py",
       "action": "write",
       "base_sha256": "991317d9953fdbc79894402af3fe6301237735c38cc40a68f53aa31851d39dca",
-      "payload_sha256": "d6d2e672e92f30b0e4269204ad6c95a391ef63af4e9824c5a0dfb02ca8ea001b"
+      "payload_sha256": "572725b53af539ed80ed9a91fa1b0ef8d82653b89665e9cdecc665f202d406ec"
     },
     {
       "path": "src/aistudio_api/infrastructure/gateway/stream_parser.py",
@@ -99,8 +99,8 @@
     {
       "path": "src/aistudio_api/infrastructure/gateway/streaming.py",
       "action": "write",
-      "base_sha256": "ea4b3a55f5bc14e21ad3b7228b5a6412dbd4db003a67e2f80a621507a11dbc97",
-      "payload_sha256": "d63b0cc85266571cd791bdcf6fa74a0ceecdd555d895e9a212d2dea653ba2550"
+      "base_sha256": "8480972d0ecbb0ac7852cf269c1e87aa9723ca0a36d29923532e4520ef1026f1",
+      "payload_sha256": "6f5c7a02c66997852608d4e4ad5b801172e95502be142c3b9ea524e22c0eb696"
     },
     {
       "path": "src/aistudio_api/infrastructure/gateway/transport.py",
@@ -316,19 +316,19 @@
       "path": "tests/unit/test_patch_gateway_compat.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "7d56239221b20a81e2175bbd0de8c7ae72f6cada742887f8862ea461ba924114"
+      "payload_sha256": "238af1cd5259b8413e3fe729417c8dca5748a4d0e7335225e87dec2da18063dc"
     },
     {
       "path": "tests/unit/test_patch_gemini_compat.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "5f39bbc34097f35e3af74274915baff656b7df5fda238a5133e803694cc46f91"
+      "payload_sha256": "0b2e17738e010b3c254a3fcd5ad5c61347454c7cb4ebdc661919c25f5a3cba02"
     },
     {
       "path": "tests/unit/test_patch_openai_compat.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "d7268c3b4a967ccaa41d5738a30fbfced861fee60150440b6a3c24d9268ecd99"
+      "payload_sha256": "d44a1ec12057847425282c06f813a03c96aaf7c8c11b18c388c411f6cd523d20"
     },
     {
       "path": "tests/unit/test_reply_cache.py",
@@ -381,8 +381,8 @@
     {
       "path": "tests/unit/test_routes_system.py",
       "action": "write",
-      "base_sha256": "7d4f892874e96bfb8fda31f18c632093310b930da4dc8ccd82f341086442ffdf",
-      "payload_sha256": "425bcd425495a7e17676abce9937dd1cd40153ee075ae1ba07b9d029efd0bfd1"
+      "base_sha256": "04179cba24bd108a953396212cb39b0a52b3b87e6d7a95b9e81dcc6037702620",
+      "payload_sha256": "d68276774172728707646e4508a67512c64afcfae5da1a687b023028548eacef"
     },
     {
       "path": "tests/unit/test_transport_diagnostics_merge.py",

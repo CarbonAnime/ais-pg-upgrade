@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import codecs
-import json
 from collections.abc import AsyncGenerator
 from contextlib import aclosing
 
@@ -37,22 +36,6 @@ from aistudio_api.infrastructure.utils.logger import get_logger
 logger = get_logger("streaming")
 
 
-def _summarize_error_body(raw_response: str, limit: int = 500) -> str:
-    text = raw_response.strip()
-    if not text:
-        return ""
-
-    try:
-        payload = json.loads(text)
-        compact = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    except json.JSONDecodeError:
-        compact = " ".join(text.split())
-
-    if len(compact) > limit:
-        return compact[:limit] + "..."
-    return compact
-
-
 class StreamingGateway:
     def __init__(self, session: GatewaySession | None = None):
         self._session = session
@@ -75,6 +58,7 @@ class StreamingGateway:
         utf8_decoder = codecs.getincrementaldecoder("utf-8")(
             errors="strict" if request.require_finish_reason else "replace"
         )
+        err_decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
 
         def decode_chunk(data: bytes, *, final: bool = False) -> str:
             try:
@@ -231,24 +215,35 @@ class StreamingGateway:
                     status_code = int(str(payload))
                 elif event_type == "chunk" and payload:
                     has_received_chunks = True
+                    if status_code != 200:
+                        if isinstance(payload, bytes):
+                            raw_parts.append(err_decoder.decode(payload, final=False))
+                        else:
+                            raw_parts.append(str(payload))
+                        continue
                     if isinstance(payload, bytes):
                         text_payload = decode_chunk(payload)
                     else:
                         text_payload = str(payload)
                     if not text_payload:
                         continue
-                    if status_code != 200:
-                        raw_parts.append(text_payload)
-                    elif len(head_sample) < 512:
+                    if len(head_sample) < 512:
                         head_sample += text_payload[: 512 - len(head_sample)]
                     for parsed_chunk in parser.feed(text_payload):
                         for event in emit_parsed_chunk(parsed_chunk):
                             emitted_any_chunk = True
                             yield event
+        if status_code == 0:
+            raise TransportError(
+                "stream ended before HTTP response status arrived (connection failed)"
+            )
+        if status_code != 200:
+            trailing_err = err_decoder.decode(b"", final=True)
+            if trailing_err:
+                raw_parts.append(trailing_err)
+            raise classify_error(status_code, "".join(raw_parts))
         trailing_text = decode_chunk(b"", final=True)
         if trailing_text:
-            if status_code != 200:
-                raw_parts.append(trailing_text)
             for parsed_chunk in parser.feed(trailing_text):
                 for event in emit_parsed_chunk(parsed_chunk):
                     emitted_any_chunk = True
@@ -262,23 +257,6 @@ class StreamingGateway:
                 emitted_any_chunk = True
                 yield event
         logger.debug("流式读取结束: model=%s, 收到分块=%s", model, has_received_chunks)
-        raw_response = "".join(raw_parts)
-        if status_code == 0:
-            raise TransportError(
-                "stream ended before HTTP response status arrived (connection failed)"
-            )
-        if status_code != 200:
-            detail = _summarize_error_body(raw_response)
-            if (
-                status_code in (401, 403, 429)
-                or "[,[" in raw_response
-                or "[null,[" in raw_response
-                or raw_response.lstrip().startswith("[,")
-            ):
-                raise classify_error(status_code, raw_response)
-            if detail:
-                raise RequestError(status_code, detail)
-            raise RequestError(status_code, "")
         if not has_received_chunks:
             raise TransportError(
                 "stream ended before any data arrived (connection truncated)"

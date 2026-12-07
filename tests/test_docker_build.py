@@ -177,9 +177,17 @@ def test_missing_original_image_is_not_automatically_installed(build_env, monkey
     assert len(calls) == 1 and calls[0][0][:3] == ["docker", "image", "inspect"]
 
 
-def test_unsupported_upstream_revision_is_refused_before_build(build_env):
+@pytest.mark.parametrize(
+    "revision",
+    [
+        "d" * 40,
+        "c770aaf3c76a10dbcd6584d033bb76ffa80ccd27",
+        "a28a6c5b0790c4efa4495de8393631bf1ae814b1",
+    ],
+)
+def test_unsupported_upstream_revision_is_refused_before_build(build_env, revision):
     _, base, _, calls = build_env
-    base["Config"]["Labels"]["org.opencontainers.image.revision"] = "d" * 40
+    base["Config"]["Labels"]["org.opencontainers.image.revision"] = revision
     with pytest.raises(ValueError, match="revision is unsupported"):
         builder.build(BASE_REF, OUTPUT_TAG)
     assert not builds(calls)
