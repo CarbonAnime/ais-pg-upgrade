@@ -18,7 +18,7 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
 UPSTREAM = "https://github.com/DeconstructedCube/aistudio-api"
-BASE = "c770aaf3c76a10dbcd6584d033bb76ffa80ccd27"
+BASE = "0f44c1076b0392dcab4c94bc265263b471569aa8"
 MARKERS = (
     "main.py",
     "pyproject.toml",

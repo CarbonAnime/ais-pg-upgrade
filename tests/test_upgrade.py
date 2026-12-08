@@ -230,6 +230,32 @@ def test_missing_target_reports_missing_instead_of_checksum(installation):
     assert not root.exists()
 
 
+@pytest.mark.parametrize(
+    "old_commit",
+    [
+        "c770aaf3c76a10dbcd6584d033bb76ffa80ccd27",
+        "a28a6c5b0790c4efa4495de8393631bf1ae814b1",
+    ],
+)
+def test_old_baseline_manifest_is_refused(installation, old_commit):
+    project, package, root = installation
+    entry = patch(project, package)
+    (package / "patch-manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "release_id": "old-release",
+                "upstream": {"url": u.UPSTREAM, "commit": old_commit},
+                "entries": [entry],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(u.UpgradeError, match="Unsupported or invalid patch manifest"):
+        u.apply(project, str(root), package)
+    assert not root.exists()
+
+
 def test_corrupt_payload_refused(installation):
     project, package, root = installation
     entry = patch(project, package)

@@ -85,6 +85,17 @@ def test_package_validation_needs_no_original_image_or_process_probe(tmp_path, m
     assert not project.exists()
 
 
+def test_real_repo_package_targets_current_baseline_without_old_hashes():
+    real = d.validate_package(d.ROOT)
+    assert real["release_id"] == "20261207-0f44-compat"
+    assert real["upstream"] == {
+        "url": u.UPSTREAM,
+        "commit": "0f44c1076b0392dcab4c94bc265263b471569aa8",
+    }
+    assert real["upstream"]["commit"] == u.BASE
+    assert all("accepted_sha256" not in item for item in real["entries"])
+
+
 @pytest.mark.parametrize("extra", ["private-capture.json", ".env", "cookies/session.json"])
 def test_package_validation_refuses_extra_private_files_without_docker(
     tmp_path, monkeypatch, extra
@@ -261,6 +272,7 @@ def test_dependency_failure_is_refused_before_backup(image, monkeypatch):
         "bad_checksum",
         "unmanaged",
         "wrong_baseline",
+        "c770_baseline",
         "no_runtime",
     ],
 )
@@ -297,6 +309,9 @@ def test_entire_payload_and_all_conflicts_checked_before_any_mutation(image, fai
     value = manifest(package, values)
     if failure == "wrong_baseline":
         value["upstream"]["commit"] = "0" * 40
+        (package / "patch-manifest.json").write_text(json.dumps(value))
+    elif failure == "c770_baseline":
+        value["upstream"]["commit"] = "c770aaf3c76a10dbcd6584d033bb76ffa80ccd27"
         (package / "patch-manifest.json").write_text(json.dumps(value))
     before = (project / runtime["path"]).read_bytes()
     with pytest.raises(u.UpgradeError):
