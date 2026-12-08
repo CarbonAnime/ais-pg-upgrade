@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 UPSTREAM_URL = "https://github.com/DeconstructedCube/aistudio-api"
-RELEASE_ID = "20261207-0f44-compat"
+RELEASE_ID = "20261208-0f44-reliability"
 
 
 def git(repo: Path, *args: str) -> bytes:

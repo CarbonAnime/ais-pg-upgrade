@@ -85,15 +85,17 @@ def test_package_validation_needs_no_original_image_or_process_probe(tmp_path, m
     assert not project.exists()
 
 
-def test_real_repo_package_targets_current_baseline_without_old_hashes():
+def test_real_repo_package_targets_current_baseline():
     real = d.validate_package(d.ROOT)
-    assert real["release_id"] == "20261207-0f44-compat"
+    assert real["release_id"] == "20261208-0f44-reliability"
     assert real["upstream"] == {
         "url": u.UPSTREAM,
         "commit": "0f44c1076b0392dcab4c94bc265263b471569aa8",
     }
     assert real["upstream"]["commit"] == u.BASE
-    assert all("accepted_sha256" not in item for item in real["entries"])
+    for item in real["entries"]:
+        for h in item.get("accepted_sha256", []):
+            assert len(h) == 64 and all(c in "0123456789abcdef" for c in h)
 
 
 @pytest.mark.parametrize("extra", ["private-capture.json", ".env", "cookies/session.json"])

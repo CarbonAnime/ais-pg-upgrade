@@ -11,6 +11,7 @@ import contextlib
 import inspect
 import math
 import os
+import re
 import socket
 import struct
 import time
@@ -55,6 +56,56 @@ _h2_ping_installed = False
 _h2_pings_sent = 0
 _h2_acks_received = 0
 _h2_last_error: str | None = None
+_PROXY_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
+
+
+def _redact_proxy_url(proxy_url: str | None) -> str:
+    """Return a log-safe proxy URL with any userinfo credentials redacted."""
+    if not proxy_url:
+        return "none"
+    raw = str(proxy_url).strip()
+    if not raw:
+        return "none"
+    match = _PROXY_SCHEME_RE.match(raw)
+    if match:
+        prefix = match.group(0)
+    elif raw.startswith("://"):
+        prefix = "://"
+    else:
+        prefix = ""
+    remainder = raw[len(prefix) :]
+    auth_end = len(remainder)
+    for sep in ("/", "?", "#"):
+        idx = remainder.find(sep)
+        if idx != -1 and idx < auth_end:
+            auth_end = idx
+    authority = remainder[:auth_end]
+    if "@" not in authority:
+        return raw
+    _, _, hostport = authority.rpartition("@")
+    suffix = remainder[auth_end:]
+    return f"{prefix}***@{hostport}{suffix}"
+
+
+def _format_h2_goaway_error(event: object) -> str:
+    """Format an HTTP/2 ConnectionTerminated event into a bounded status string."""
+    raw_code = getattr(event, "error_code", None)
+    if raw_code is None:
+        error_code: int | str = "unknown"
+    else:
+        try:
+            error_code = int(raw_code)
+        except (TypeError, ValueError):
+            error_code = str(raw_code)
+    raw_data = getattr(event, "additional_data", None) or b""
+    if isinstance(raw_data, (bytes, bytearray, memoryview)):
+        decoded = bytes(raw_data).decode("utf-8", errors="replace")
+    else:
+        decoded = str(raw_data)
+    detail = "".join(ch for ch in decoded if ch.isprintable()).strip()[:64]
+    if detail:
+        return f"HTTP/2 GOAWAY (error_code={error_code}, detail={detail})"
+    return f"HTTP/2 GOAWAY (error_code={error_code})"
 
 
 def _configured_ping_interval() -> float:
@@ -251,6 +302,9 @@ def _install_http2_ping_keepalive() -> None:
         _h2_acks_received += sum(
             isinstance(event, h2.events.PingAckReceived) for event in events
         )
+        for event in events:
+            if isinstance(event, h2.events.ConnectionTerminated):
+                _h2_last_error = _format_h2_goaway_error(event)
         return events
 
     conn_cls._read_incoming_data = _read_incoming_data_with_ping  # type: ignore[method-assign]
@@ -440,7 +494,7 @@ class HTTPStreamTransport:
                 limits=httpx.Limits(
                     max_keepalive_connections=20,
                     max_connections=50,
-                    keepalive_expiry=60.0,
+                    keepalive_expiry=20.0,
                 ),
                 socket_options=_build_keepalive_socket_options(),
             )
@@ -532,7 +586,7 @@ class HTTPStreamTransport:
             logger.error(
                 "HTTP 请求失败: url=%s, proxy=%s, error=%s",
                 url,
-                self.proxy_url or "none",
+                _redact_proxy_url(self.proxy_url),
                 err_detail,
             )
             raise TransportError(f"HTTP request failed: {err_detail}") from exc
@@ -651,7 +705,7 @@ class HTTPStreamTransport:
                 await self._reset_stale_client(client)
             logger.warning(
                 "流式传输异常 (proxy=%s): %s",
-                self.proxy_url or "none",
+                _redact_proxy_url(self.proxy_url),
                 err_detail,
             )
             yield ("error", err_detail)

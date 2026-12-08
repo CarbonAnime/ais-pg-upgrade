@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "release_id": "20261207-0f44-compat",
+  "release_id": "20261208-0f44-reliability",
   "upstream": {
     "url": "https://github.com/DeconstructedCube/aistudio-api",
     "commit": "0f44c1076b0392dcab4c94bc265263b471569aa8"
@@ -22,7 +22,10 @@
       "path": "src/aistudio_api/api/analytics_middleware.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "5fe64afc4830a0d2bef4462520c0457dcc3a84a439b6ee8aa398f09ebf9236ce"
+      "payload_sha256": "33c079d8af68331a9c9dbf4374bef2e648f14a6c57dd9ef5b8205b9e4156288c",
+      "accepted_sha256": [
+        "5fe64afc4830a0d2bef4462520c0457dcc3a84a439b6ee8aa398f09ebf9236ce"
+      ]
     },
     {
       "path": "src/aistudio_api/api/app.py",
@@ -52,7 +55,10 @@
       "path": "src/aistudio_api/api/routes_openai.py",
       "action": "write",
       "base_sha256": null,
-      "payload_sha256": "ae07b456fb0608fd60e45a52c4133b465ccf53ee791e8a40dd47ba8e96e5f70c"
+      "payload_sha256": "a24896bd85d79bd8ed0697f1c0d542f92c3551b3785174d3e436a8170f68e1a8",
+      "accepted_sha256": [
+        "ae07b456fb0608fd60e45a52c4133b465ccf53ee791e8a40dd47ba8e96e5f70c"
+      ]
     },
     {
       "path": "src/aistudio_api/api/routes_system.py",
@@ -73,6 +79,18 @@
       "payload_sha256": "029f39f5cbc5c931956dbb578a7f79b66d12926576cfb1b1334e692d0eab2f24"
     },
     {
+      "path": "src/aistudio_api/application/account_orchestrator.py",
+      "action": "write",
+      "base_sha256": "f5a04aee5fba76f941389b4ab8f86e10d695a26326b88b3101fa416bff40ebb0",
+      "payload_sha256": "ca9cfb59901c7be2b38496f9f0036de26a8a1582bffb8f6cfa01768d131ee14c"
+    },
+    {
+      "path": "src/aistudio_api/application/account_rotator.py",
+      "action": "write",
+      "base_sha256": "fe64f2b544b7a059c21bd7fe80f03fd561cf94b44694bf40d3509c218e175980",
+      "payload_sha256": "562c70be6a500b0936419e1ca3417beeeabae8bb0186dffc95bdb35341aad079"
+    },
+    {
       "path": "src/aistudio_api/application/anti_truncation.py",
       "action": "write",
       "base_sha256": null,
@@ -82,7 +100,10 @@
       "path": "src/aistudio_api/application/api_service_gemini.py",
       "action": "write",
       "base_sha256": "cf4652b4604c23330b0c6ba6d96b448e196ae5a94d29c792363edfbc7f47800c",
-      "payload_sha256": "85bee8a70f83f9a3e6498e85fce09e904e3e28fb395060d6473a589545f781d5"
+      "payload_sha256": "ff2ff0459ff21f1baba6c3dafc76f1df7fdf0b737dbcda9c7f662c9a6bb96951",
+      "accepted_sha256": [
+        "85bee8a70f83f9a3e6498e85fce09e904e3e28fb395060d6473a589545f781d5"
+      ]
     },
     {
       "path": "src/aistudio_api/infrastructure/gateway/client.py",
@@ -106,7 +127,10 @@
       "path": "src/aistudio_api/infrastructure/gateway/transport.py",
       "action": "write",
       "base_sha256": "820978eb84eb0bd44026a7d9ea74e7a3c501b0f4864985203cc66fcf30718fe0",
-      "payload_sha256": "76d1419ff46adafb71afe1bacd2060fab6a713fa4cf7808537b8ddfc1d05e141"
+      "payload_sha256": "bcc5562c6c3f2355566882aaa896ff7b0522f49065a534929d01c297b9fe2266",
+      "accepted_sha256": [
+        "76d1419ff46adafb71afe1bacd2060fab6a713fa4cf7808537b8ddfc1d05e141"
+      ]
     },
     {
       "path": "src/aistudio_api/infrastructure/gateway/wire_types.py",
@@ -329,6 +353,18 @@
       "action": "write",
       "base_sha256": null,
       "payload_sha256": "d44a1ec12057847425282c06f813a03c96aaf7c8c11b18c388c411f6cd523d20"
+    },
+    {
+      "path": "tests/unit/test_reliability_retry_and_cooldown.py",
+      "action": "write",
+      "base_sha256": null,
+      "payload_sha256": "3aeea36fcfa7eb79e92ace0de25ceb439ab7645014729e5cf6da457f5747bb55"
+    },
+    {
+      "path": "tests/unit/test_reliability_transport_and_analytics.py",
+      "action": "write",
+      "base_sha256": null,
+      "payload_sha256": "5f2d6fc413c173028c9e62be2a75b54e712239d73ff664ae290567aa1601b3a4"
     },
     {
       "path": "tests/unit/test_reply_cache.py",

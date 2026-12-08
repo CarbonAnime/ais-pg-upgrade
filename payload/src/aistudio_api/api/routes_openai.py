@@ -49,6 +49,9 @@ from aistudio_api.api.schemas import (
     OpenAIChatCompletionRequest,
 )
 from aistudio_api.api.state import RuntimeState
+from aistudio_api.application.account_orchestrator import (
+    preflight_check_account_availability,
+)
 from aistudio_api.application.anti_truncation import (
     ALIAS_SUFFIX,
     FullReplyToolPolicy,
@@ -1408,6 +1411,7 @@ async def create_chat_completion(
             logger.warning("回复缓存读取失败: %s", type(exc).__name__)
             owner = None
     if request.stream:
+        preflight_check_account_availability(base_model(request.model))
         bridge = BufferedReplyStream() if owner else None
 
         async def produce() -> None:

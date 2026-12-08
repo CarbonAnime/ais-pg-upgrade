@@ -309,6 +309,30 @@ def _has_content(payload: dict[str, object]) -> bool:
     return False
 
 
+def _is_nonempty_reason(value: object) -> bool:
+    if isinstance(value, str):
+        return bool(value.strip())
+    return bool(value) and not isinstance(value, bool)
+
+
+def _has_finish_reason(payload: dict[str, object]) -> bool:
+    choices = payload.get("choices")
+    if isinstance(choices, list):
+        for choice in choices:
+            if isinstance(choice, dict) and _is_nonempty_reason(
+                choice.get("finish_reason")
+            ):
+                return True
+    candidates = payload.get("candidates")
+    if isinstance(candidates, list):
+        for candidate in candidates:
+            if isinstance(candidate, dict) and _is_nonempty_reason(
+                candidate.get("finishReason")
+            ):
+                return True
+    return False
+
+
 class _StreamObserver:
     """Bounded SSE frame parser; TTFT excludes role/keepalive/usage frames."""
 
@@ -319,6 +343,7 @@ class _StreamObserver:
         self.pending = b""
         self.overflow = False
         self.error_seen = False
+        self.done_seen = False
         self.line_nonempty = False
         self.outcome: _JsonOutcomeObserver | None = None
         self.line_prefix = b""
@@ -383,7 +408,10 @@ class _StreamObserver:
             for line in self.pending.splitlines()
             if line.startswith(b"data:")
         )
-        if not data or data == b"[DONE]":
+        if not data:
+            return
+        if data == b"[DONE]":
+            self.done_seen = True
             return
         try:
             payload = json.loads(data)
@@ -413,8 +441,11 @@ class _StreamObserver:
         if isinstance(error, dict):
             self.error_seen = True
             _mark_error(self.record, error.get("code"), error.get("type"))
-        elif _has_content(payload):
-            self._mark_content()
+        else:
+            if _has_content(payload):
+                self._mark_content()
+            if not error and _has_finish_reason(payload):
+                self.done_seen = True
 
     def _mark_content(self) -> None:
         if self.record.ttft_ms is None:
@@ -580,7 +611,8 @@ class RequestAnalyticsMiddleware:
                 else False
             )
             if not outcome_error:
-                if disconnected or not response_complete:
+                stream_tail_complete = is_event_stream and observer.done_seen
+                if (disconnected or not response_complete) and not stream_tail_complete:
                     record.status = "cancelled"
                 elif record.status_code == 429:
                     record.status = "rate_limited"
